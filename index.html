@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MGSA Major Incident Governance Dashboard</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--blue:#2E75B6;--purple:#5C3A7A;--teal:#0D6E6E;
+  --text:#1A1A1A;--text2:#595959;--border:#CCCCCC;
+  --bg:#F8F9FA;--bg2:#F2F2F2;
+  --rf:#F4CCCC;--rt:#A61C00;
+  --of:#FCE4D6;--ot:#C55A11;
+  --af:#FFF3CD;--at:#9C6500;
+  --gf:#D9EAD3;--gt:#1E6B3C;
+  --bf:#D6E4F0;--bt:#1B3A5C;
+  --pf:#EDE4F5;--pt:#5C3A7A;
+}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:var(--text);background:#fff}
+
+/* ── HEADER ── */
+.pg-hdr{background:var(--navy);display:flex;flex-direction:column}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0}
+.hdr-org{font-size:11px;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.1em;text-transform:uppercase}
+.hdr-ref{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.04em}
+.hdr-main{padding:12px 24px 0}
+.hdr-title{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.hdr-sub{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
+
+/* ── PURE-CSS TABS ── */
+.tab-radios{display:none}
+.tab-bar{display:flex;padding:0 24px;gap:0;overflow-x:auto;margin-top:12px}
+.tab{padding:12px 20px;font-size:13px;font-weight:700;cursor:pointer;color:rgba(255,255,255,.5);border-bottom:3px solid transparent;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;transition:color .15s,border-color .15s;user-select:none}
+.tab:hover{color:rgba(255,255,255,.85)}
+.panel{display:none;padding:24px}
+
+#t1:checked ~ .pg-hdr .tab[for="t1"],
+#t2:checked ~ .pg-hdr .tab[for="t2"],
+#t3:checked ~ .pg-hdr .tab[for="t3"],
+#t4:checked ~ .pg-hdr .tab[for="t4"],
+#t5:checked ~ .pg-hdr .tab[for="t5"],
+#t6:checked ~ .pg-hdr .tab[for="t6"],
+#t7:checked ~ .pg-hdr .tab[for="t7"]
+{color:#fff;border-bottom-color:rgba(255,255,255,.9)}
+
+#t1:checked ~ #p1,
+#t2:checked ~ #p2,
+#t3:checked ~ #p3,
+#t4:checked ~ #p4,
+#t5:checked ~ #p5,
+#t6:checked ~ #p6,
+#t7:checked ~ #p7
+{display:block}
+
+/* ── METRIC CARDS ── */
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:20px}
+.mc{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px 16px}
+.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px}
+.mv{font-size:24px;font-weight:700}
+.ms{font-size:11px;color:var(--text2);margin-top:3px}
+
+/* ── SECTION TITLE ── */
+.st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--navy);margin-bottom:10px}
+
+/* ── BADGES ── */
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap}
+.bc{background:var(--rf);color:var(--rt)}
+.bh{background:var(--of);color:var(--ot)}
+.bm{background:var(--af);color:var(--at)}
+.bg{background:var(--gf);color:var(--gt)}
+.bp{background:var(--bf);color:var(--bt)}
+.bpu{background:var(--pf);color:var(--pt)}
+
+/* ── TABLES ── */
+.tw{overflow-x:auto;border:.5px solid var(--border);border-radius:6px;margin-bottom:16px}
+.tw.sh{max-height:480px;overflow-y:auto}
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{background:var(--navy);color:#fff;padding:9px 10px;font-weight:700;font-size:11px;text-align:left;position:sticky;top:0;z-index:2;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase}
+.dt td{padding:8px 10px;border-bottom:.5px solid var(--border);vertical-align:top}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--bg2)}
+
+/* ── LAYOUT ── */
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.cg3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px}
+.cb{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:16px}
+.cb0{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:0}
+
+/* ── CARDS ── */
+.card{background:#fff;border:.5px solid var(--border);border-left:4px solid;border-radius:6px;padding:12px 14px;margin-bottom:10px}
+.card:last-child{margin-bottom:0}
+.card-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:6px}
+.card-title{font-size:13px;font-weight:700;flex:1}
+.card-sub{font-size:12px;color:var(--text2);line-height:1.55}
+
+/* ── PROGRESS BARS ── */
+.cbar-wrap{margin-bottom:9px}
+.cbar-wrap:last-child{margin-bottom:0}
+.cbar-label{display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px}
+.cbar{height:12px;background:var(--bg2);border-radius:3px;overflow:hidden}
+.cbar-fill{height:100%;border-radius:3px}
+
+/* ── STAT ROWS ── */
+.stat-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:.5px solid var(--border);font-size:12px}
+.stat-row:last-child{border-bottom:none}
+.stat-label{color:var(--text2);flex:1;padding-right:8px}
+.stat-val{font-weight:700;text-align:right;flex-shrink:0}
+
+/* ── NOTICES ── */
+.notice{border:.5px solid;border-radius:6px;padding:11px 13px;margin-bottom:10px;font-size:12px;line-height:1.6}
+.notice:last-child{margin-bottom:0}
+.notice-r{background:var(--rf);border-color:#E24B4A;color:var(--rt)}
+.notice-a{background:var(--of);border-color:#EF9F27;color:var(--ot)}
+.notice-g{background:var(--gf);border-color:#4CAF50;color:var(--gt)}
+.notice-b{background:var(--bf);border-color:var(--blue);color:var(--bt)}
+.notice-p{background:var(--pf);border-color:var(--purple);color:var(--pt)}
+
+/* ── RAG DOTS ── */
+.rag{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle;flex-shrink:0}
+.rag-r{background:#E24B4A}
+.rag-a{background:#EF9F27}
+.rag-g{background:#4CAF50}
+.rag-b{background:#2E75B6}
+.rag-p{background:#5C3A7A}
+
+/* ── TIMELINE ── */
+.tl{border-left:2px solid var(--border);margin-left:6px;padding-left:16px}
+.tl-item{position:relative;margin-bottom:14px;padding-bottom:14px;border-bottom:.5px solid var(--border)}
+.tl-item:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.tl-dot{position:absolute;left:-23px;top:3px;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.tl-time{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.tl-title{font-size:12px;font-weight:700;margin-bottom:2px}
+.tl-who{font-size:11px;color:var(--blue);font-weight:700;margin-bottom:3px}
+.tl-desc{font-size:12px;color:var(--text2);line-height:1.5}
+
+/* ── PHASE STEPPER ── */
+.stepper{display:flex;align-items:flex-start;gap:0;margin-bottom:16px;overflow-x:auto}
+.step{flex:1;min-width:100px;text-align:center;position:relative}
+.step-circle{width:32px;height:32px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;border:2px solid}
+.step-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;line-height:1.3}
+.step-sub{font-size:10px;color:var(--text2);margin-top:2px}
+.step-line{position:absolute;top:15px;left:50%;right:-50%;height:2px;z-index:0}
+.step:last-child .step-line{display:none}
+.step-done .step-circle{background:var(--gt);border-color:var(--gt);color:#fff}
+.step-done .step-line{background:var(--gt)}
+.step-done .step-label{color:var(--gt)}
+.step-active .step-circle{background:var(--blue);border-color:var(--blue);color:#fff}
+.step-active .step-line{background:var(--border)}
+.step-active .step-label{color:var(--blue)}
+.step-pending .step-circle{background:#fff;border-color:var(--border);color:var(--text2)}
+.step-pending .step-line{background:var(--border)}
+.step-pending .step-label{color:var(--text2)}
+.step-skip .step-circle{background:var(--rf);border-color:#E24B4A;color:var(--rt)}
+.step-skip .step-label{color:var(--rt)}
+.step-skip .step-line{background:var(--border)}
+
+/* ── COMMS LOG ── */
+.clog{background:#fff;border:.5px solid var(--border);border-radius:6px;overflow:hidden}
+.clog-row{display:grid;grid-template-columns:90px 90px 1fr 80px;gap:0;padding:8px 10px;border-bottom:.5px solid var(--border);font-size:12px;align-items:start}
+.clog-row:last-child{border-bottom:none}
+.clog-hdr{background:var(--navy);color:#fff;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.clog-time{color:var(--text2);font-size:11px}
+.clog-from{font-weight:700}
+
+/* ── IMPACT GRID ── */
+.imp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:0}
+.imp-cell{background:#fff;border:.5px solid var(--border);border-radius:6px;padding:10px 12px}
+.imp-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px}
+.imp-val{font-size:20px;font-weight:700}
+.imp-sub{font-size:11px;color:var(--text2);margin-top:2px}
+
+/* ── ROLE CARD ── */
+.role-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.role-card{background:#fff;border:.5px solid var(--border);border-radius:6px;padding:10px 12px}
+.role-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px}
+.role-name{font-size:13px;font-weight:700}
+.role-sub{font-size:11px;color:var(--text2);margin-top:2px}
+
+/* ── INTRO ── */
+p.intro{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.6}
+
+/* ── DIVIDER ── */
+.divider{border:none;border-top:.5px solid var(--border);margin:14px 0}
+
+/* ── SEVERITY BANNER ── */
+.sev-banner{border-radius:6px;padding:14px 18px;margin-bottom:20px;display:flex;align-items:center;gap:16px}
+.sev-banner-r{background:var(--rf);border:.5px solid #E24B4A}
+.sev-banner-a{background:var(--of);border:.5px solid #EF9F27}
+.sev-pill{font-size:18px;font-weight:700;padding:6px 16px;border-radius:4px;white-space:nowrap}
+.sev-pill-r{background:#E24B4A;color:#fff}
+.sev-pill-a{background:#EF9F27;color:#fff}
+.sev-text{font-size:12px;line-height:1.6}
+.sev-title{font-size:14px;font-weight:700;margin-bottom:3px}
+</style>
+</head>
+<body>
+
+<input class="tab-radios" type="radio" name="tabs" id="t1" checked>
+<input class="tab-radios" type="radio" name="tabs" id="t2">
+<input class="tab-radios" type="radio" name="tabs" id="t3">
+<input class="tab-radios" type="radio" name="tabs" id="t4">
+<input class="tab-radios" type="radio" name="tabs" id="t5">
+<input class="tab-radios" type="radio" name="tabs" id="t6">
+<input class="tab-radios" type="radio" name="tabs" id="t7">
+
+<div class="pg-hdr">
+  <div class="hdr-top">
+    <div class="hdr-org">MedRetail Group South Africa</div>
+    <div class="hdr-ref">OPS-MIG-2025-009 &nbsp;|&nbsp; Q2 FY2025 &nbsp;|&nbsp; NOCC &amp; Technology Leadership</div>
+  </div>
+  <div class="hdr-main">
+    <div class="hdr-title">Major Incident Governance Dashboard</div>
+    <div class="hdr-sub">Active: P1-0441 SAP ERP degradation &bull; 9 P1s month-to-date &bull; 3 PIRs outstanding &bull; MTTR 3h 42m vs 2h target &bull; Q2 FY2025</div>
+  </div>
+  <div class="tab-bar">
+    <label class="tab" for="t1">Active Incidents</label>
+    <label class="tab" for="t2">Incident Command</label>
+    <label class="tab" for="t3">Communications Log</label>
+    <label class="tab" for="t4">Impact &amp; Business Effect</label>
+    <label class="tab" for="t5">Post-Incident Reviews</label>
+    <label class="tab" for="t6">Trend &amp; Analytics</label>
+    <label class="tab" for="t7">Process &amp; Governance</label>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ TAB 1 — ACTIVE INCIDENTS -->
+<div class="panel" id="p1">
+
+  <div class="sev-banner sev-banner-r">
+    <div class="sev-pill sev-pill-r">P1 ACTIVE</div>
+    <div class="sev-text">
+      <div class="sev-title">INC-0441 &mdash; SAP S/4HANA ERP Performance Degradation &mdash; Azure I/O Saturation</div>
+      Declared 04:17 SAST &bull; Duration 2h 43m &bull; Bridge open &bull; 23 stores impacted &bull; Manual dispensing SOP active &bull; ETA to restore 07:30 SAST &bull; Duty manager: S. van der Merwe
+    </div>
+  </div>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Active P1s</div><div class="mv" style="color:var(--rt)">2</div><div class="ms">Bridge open on both</div></div>
+    <div class="mc"><div class="ml">Active P2s</div><div class="mv" style="color:var(--ot)">5</div><div class="ms">Under management</div></div>
+    <div class="mc"><div class="ml">Stores impacted</div><div class="mv" style="color:var(--rt)">23</div><div class="ms">P1-0441 primary cause</div></div>
+    <div class="mc"><div class="ml">P1-0441 duration</div><div class="mv" style="color:var(--rt)">2h 43m</div><div class="ms">SLA breach at 2h</div></div>
+    <div class="mc"><div class="ml">P1-0440 duration</div><div class="mv" style="color:var(--rt)">4h 16m</div><div class="ms">WAN &mdash; SLA breached</div></div>
+    <div class="mc"><div class="ml">Exec notified</div><div class="mv" style="color:var(--gt)">Yes</div><div class="ms">CIO, CFO, CEO at 04:45</div></div>
+    <div class="mc"><div class="ml">Bridge participants</div><div class="mv">11</div><div class="ms">P1-0441 bridge</div></div>
+    <div class="mc"><div class="ml">Next update due</div><div class="mv" style="color:var(--at)">07:00</div><div class="ms">30-min cadence</div></div>
+  </div>
+
+  <!-- Active P1 detail cards -->
+  <div class="st">Active P1 incidents</div>
+
+  <div class="card" style="border-left-color:#E24B4A;margin-bottom:14px">
+    <div class="card-hdr">
+      <div class="card-title">INC-0441 &mdash; SAP S/4HANA ERP performance degradation &mdash; Azure I/O saturation</div>
+      <span class="badge bc">P1 &mdash; Active</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Declared</div>
+        <div style="font-size:12px;font-weight:700">04:17 SAST today</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Duration</div>
+        <div style="font-size:12px;font-weight:700;color:var(--rt)">2h 43m &mdash; SLA breached</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">ETA to resolve</div>
+        <div style="font-size:12px;font-weight:700">07:30 SAST</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Incident Manager</div>
+        <div style="font-size:12px;font-weight:700">T. Dlamini (NOCC)</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Tech Lead</div>
+        <div style="font-size:12px;font-weight:700">S. van der Merwe (VP Infra)</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Vendor bridge</div>
+        <div style="font-size:12px;font-weight:700">Microsoft Azure TAM joined</div>
+      </div>
+    </div>
+    <div class="card-sub" style="margin-bottom:10px">
+      SAP S/4HANA response times elevated to 18&ndash;22 seconds across all modules. Root cause: Azure South Africa North I/O saturation during nightly batch processing window (03:00&ndash;06:00 SAST). 23 stores unable to process electronic prescription dispensing records. Workaround: manual paper-based dispensing SOP activated at all 23 impacted stores. Azure TAM confirmed I/O bottleneck; scaling event triggered at 05:44 SAST. Resolution ETA 07:30 SAST.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="badge bc">SAP ERP</span>
+      <span class="badge bc">Azure SA North</span>
+      <span class="badge bc">23 stores</span>
+      <span class="badge bm">Manual dispensing active</span>
+      <span class="badge bp">PIR required</span>
+    </div>
+  </div>
+
+  <div class="card" style="border-left-color:#EF9F27;margin-bottom:20px">
+    <div class="card-hdr">
+      <div class="card-title">INC-0440 &mdash; Vodacom MPLS packet loss &mdash; 23 stores, Gauteng North, Limpopo, Mpumalanga</div>
+      <span class="badge bc">P1 &mdash; Active</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Declared</div>
+        <div style="font-size:12px;font-weight:700">02:44 SAST today</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Duration</div>
+        <div style="font-size:12px;font-weight:700;color:var(--rt)">4h 16m &mdash; SLA breached</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">ETA to resolve</div>
+        <div style="font-size:12px;font-weight:700">Vodacom ETA pending</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:10px">
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Incident Manager</div>
+        <div style="font-size:12px;font-weight:700">T. Dlamini (NOCC)</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Tech Lead</div>
+        <div style="font-size:12px;font-weight:700">K. Mokoena (Network)</div>
+      </div>
+      <div>
+        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px">Vendor bridge</div>
+        <div style="font-size:12px;font-weight:700">Vodacom NOC active</div>
+      </div>
+    </div>
+    <div class="card-sub" style="margin-bottom:10px">
+      23 stores on the Vodacom MPLS estate experiencing packet loss of 18&ndash;34%. Affected: Gauteng North (11 stores), Limpopo (8 stores), Mpumalanga (4 stores). SD-WAN LTE failover activated on 19 of 23 stores. 4 rural Limpopo stores (Stores #047, #052, #061, #078) have no LTE fallback &mdash; operating on cached data mode with manual loyalty recording. Vodacom NOC confirmed fibre cut on Polokwane&ndash;Mokopane segment. SLA breach formally lodged at 04:15 SAST. Repair crew on-site ETA 09:00 SAST.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="badge bh">Vodacom MPLS</span>
+      <span class="badge bh">23 stores</span>
+      <span class="badge bm">LTE failover active &mdash; 19 stores</span>
+      <span class="badge bc">4 stores isolated</span>
+      <span class="badge bp">SLA breach lodged</span>
+    </div>
+  </div>
+
+  <!-- Active P2 summary table -->
+  <div class="st">Active P2 incidents</div>
+  <div class="tw" style="margin-bottom:0">
+    <table class="dt">
+      <thead><tr>
+        <th style="width:85px">Ref</th>
+        <th>Title</th>
+        <th style="width:90px">Opened</th>
+        <th style="width:70px">Duration</th>
+        <th style="width:110px">Impact</th>
+        <th style="width:90px">Owner</th>
+        <th style="width:80px">Status</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-weight:700">INC-0438</td><td>MedScript dispensing slow response &mdash; 14 Cape Town metro stores</td><td>Yesterday 19:22</td><td style="color:var(--at)">11h 38m</td><td>14 stores</td><td>Pharmacy IT</td><td><span class="badge bm">Monitoring</span></td></tr>
+        <tr><td style="font-weight:700">INC-0437</td><td>Loyalty points redemption timeout &mdash; eCommerce checkout</td><td>Yesterday 14:05</td><td style="color:var(--at)">17h 55m</td><td>eCommerce</td><td>CDO team</td><td><span class="badge bm">Monitoring</span></td></tr>
+        <tr><td style="font-weight:700">INC-0435</td><td>CrowdStrike sensor failure &mdash; 38 store endpoints dropped</td><td>2 days ago</td><td style="color:var(--rt)">31h+</td><td>38 endpoints</td><td>CISO team</td><td><span class="badge bm">Monitoring</span></td></tr>
+        <tr><td style="font-weight:700">INC-0434</td><td>MEDITECH FHIR API latency elevated &mdash; 8 clinical facilities</td><td>2 days ago</td><td style="color:var(--rt)">29h+</td><td>8 clinics</td><td>CMIO / IT</td><td><span class="badge bm">Monitoring</span></td></tr>
+        <tr><td style="font-weight:700">INC-0432</td><td>Warehouse barcode scanner failure &mdash; Gauteng DC aisles 7&ndash;12</td><td>3 days ago</td><td style="color:var(--rt)">49h+</td><td>DC operations</td><td>WMS team</td><td><span class="badge bp">Parts awaited</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ TAB 2 — INCIDENT COMMAND -->
+<div class="panel" id="p2">
+
+  <p class="intro">MGSA operates a structured Major Incident Command model aligned to ITIL v4 practices. Every P1 incident activates a designated Incident Manager, Technical Lead, Business Liaison, and Vendor Coordinator. The NOCC holds command authority during active incidents. Escalation to the CIO occurs within 30 minutes of P1 declaration. The Bridge is a permanent Teams channel activated on P1 declaration.</p>
+
+  <!-- INC-0441 Command Structure -->
+  <div class="cb">
+    <div class="st">INC-0441 &mdash; Command structure &mdash; active</div>
+    <div class="role-grid" style="margin-bottom:14px">
+      <div class="role-card" style="border-left:3px solid var(--navy)">
+        <div class="role-title">Incident Manager</div>
+        <div class="role-name">T. Dlamini</div>
+        <div class="role-sub">NOCC Shift Manager &bull; Night shift 00:00&ndash;08:00</div>
+        <div class="role-sub" style="margin-top:4px">Responsibilities: bridge chair, update cadence, executive comms, escalation decisions, vendor coordination</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--blue)">
+        <div class="role-title">Escalation Duty Manager</div>
+        <div class="role-name">S. van der Merwe</div>
+        <div class="role-sub">VP Infrastructure &bull; Paged 04:22 SAST</div>
+        <div class="role-sub" style="margin-top:4px">Responsibilities: technical authority, architectural decisions, Azure TAM management, resource authorisation</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--teal)">
+        <div class="role-title">SAP Technical Lead</div>
+        <div class="role-name">R. Pillay</div>
+        <div class="role-sub">SAP Basis Lead &bull; Joined bridge 04:30 SAST</div>
+        <div class="role-sub" style="margin-top:4px">Responsibilities: SAP diagnostics, batch job management, ABAP performance analysis, restore validation</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--purple)">
+        <div class="role-title">Business Liaison</div>
+        <div class="role-name">N. Khumalo</div>
+        <div class="role-sub">Head of Pharmacy Operations &bull; Joined 04:45 SAST</div>
+        <div class="role-sub" style="margin-top:4px">Responsibilities: store SOP activation, pharmacist communication, manual dispensing oversight, patient safety</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--ot)">
+        <div class="role-title">Vendor Coordinator &mdash; Azure</div>
+        <div class="role-name">Azure TAM (Microsoft)</div>
+        <div class="role-sub">Joined bridge 05:02 SAST &bull; Escalated internally</div>
+        <div class="role-sub" style="margin-top:4px">Responsibilities: Azure platform diagnostics, I/O scaling event, SLA tracking, Azure NOC liaison</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--at)">
+        <div class="role-title">Executive Sponsor (notified)</div>
+        <div class="role-name">A. Naidoo &mdash; CIO</div>
+        <div class="role-sub">Notified 04:45 SAST &bull; Monitoring &bull; Available if required</div>
+        <div class="role-sub" style="margin-top:4px">Also notified: CFO (P. Jacobs), CEO (M. Hendricks) at 04:45 SAST</div>
+      </div>
+    </div>
+
+    <!-- Phase stepper INC-0441 -->
+    <div class="st">Incident lifecycle &mdash; INC-0441</div>
+    <div class="stepper">
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">1</div>
+        <div class="step-label">Detection</div>
+        <div class="step-sub">04:14 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">2</div>
+        <div class="step-label">Declaration</div>
+        <div class="step-sub">04:17 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">3</div>
+        <div class="step-label">Bridge Open</div>
+        <div class="step-sub">04:20 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">4</div>
+        <div class="step-label">Exec Notified</div>
+        <div class="step-sub">04:45 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">5</div>
+        <div class="step-label">Workaround</div>
+        <div class="step-sub">04:52 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">6</div>
+        <div class="step-label">Vendor Joined</div>
+        <div class="step-sub">05:02 SAST</div>
+      </div>
+      <div class="step step-active">
+        <div class="step-line"></div>
+        <div class="step-circle">7</div>
+        <div class="step-label">Resolution</div>
+        <div class="step-sub">ETA 07:30</div>
+      </div>
+      <div class="step step-pending">
+        <div class="step-line"></div>
+        <div class="step-circle">8</div>
+        <div class="step-label">Restore</div>
+        <div class="step-sub">Pending</div>
+      </div>
+      <div class="step step-pending">
+        <div class="step-circle">9</div>
+        <div class="step-label">Closure</div>
+        <div class="step-sub">Pending</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-0440 Command Structure -->
+  <div class="cb0">
+    <div class="st">INC-0440 &mdash; Command structure &mdash; active</div>
+    <div class="role-grid" style="margin-bottom:14px">
+      <div class="role-card" style="border-left:3px solid var(--navy)">
+        <div class="role-title">Incident Manager</div>
+        <div class="role-name">T. Dlamini</div>
+        <div class="role-sub">NOCC Shift Manager &bull; Managing both P1s concurrently</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--blue)">
+        <div class="role-title">Network Tech Lead</div>
+        <div class="role-name">K. Mokoena</div>
+        <div class="role-sub">Network Engineer &bull; Paged 02:48 SAST</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--teal)">
+        <div class="role-title">Vendor Coordinator &mdash; Vodacom</div>
+        <div class="role-name">Vodacom NOC</div>
+        <div class="role-sub">Engaged 02:50 SAST &bull; Fibre crew dispatched</div>
+      </div>
+      <div class="role-card" style="border-left:3px solid var(--at)">
+        <div class="role-title">Store Operations Liaison</div>
+        <div class="role-name">B. Sithole</div>
+        <div class="role-sub">Regional Ops Manager (Limpopo) &bull; Activated 03:10 SAST</div>
+      </div>
+    </div>
+
+    <div class="st">Incident lifecycle &mdash; INC-0440</div>
+    <div class="stepper">
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">1</div>
+        <div class="step-label">Detection</div>
+        <div class="step-sub">02:41 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">2</div>
+        <div class="step-label">Declaration</div>
+        <div class="step-sub">02:44 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">3</div>
+        <div class="step-label">Bridge Open</div>
+        <div class="step-sub">02:47 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">4</div>
+        <div class="step-label">Exec Notified</div>
+        <div class="step-sub">04:45 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">5</div>
+        <div class="step-label">Workaround</div>
+        <div class="step-sub">03:14 SAST</div>
+      </div>
+      <div class="step step-done">
+        <div class="step-line"></div>
+        <div class="step-circle">6</div>
+        <div class="step-label">Vendor Joined</div>
+        <div class="step-sub">02:50 SAST</div>
+      </div>
+      <div class="step step-active">
+        <div class="step-line"></div>
+        <div class="step-circle">7</div>
+        <div class="step-label">Resolution</div>
+        <div class="step-sub">ETA 09:00</div>
+      </div>
+      <div class="step step-pending">
+        <div class="step-line"></div>
+        <div class="step-circle">8</div>
+        <div class="step-label">Restore</div>
+        <div class="step-sub">Pending</div>
+      </div>
+      <div class="step step-pending">
+        <div class="step-circle">9</div>
+        <div class="step-label">Closure</div>
+        <div class="step-sub">Pending</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ TAB 3 — COMMUNICATIONS LOG -->
+<div class="panel" id="p3">
+
+  <p class="intro">All major incident communications are logged in real time by the Incident Manager. The log captures every bridge update, executive notification, vendor engagement, stakeholder communication, workaround instruction, and resolution action. This log forms part of the Post-Incident Review evidence pack and is preserved in ServiceNow against the incident record.</p>
+
+  <div class="cg" style="margin-bottom:0">
+    <div>
+      <div class="cb">
+        <div class="st">INC-0441 &mdash; SAP ERP communications log</div>
+        <div class="clog">
+          <div class="clog-row clog-hdr">
+            <span>Time (SAST)</span><span>From</span><span>Communication</span><span>Channel</span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:14</span>
+            <span class="clog-from">Azure Sentinel</span>
+            <span>Automated alert: SAP application response time threshold exceeded. 18.4s average across all instances. Alert routed to NOCC dashboard and Teams channel.</span>
+            <span><span class="badge bp">Auto-alert</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:17</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>P1 declared. Bridge opened on Teams. ServiceNow INC-0441 raised. Priority: P1 &mdash; Critical. Category: ERP / Cloud. Initial impact: unknown, investigation started.</span>
+            <span><span class="badge bc">P1 declared</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:20</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>R. Pillay (SAP Basis) paged. K. Mokoena (Network) paged. S. van der Merwe (VP Infra) paged. All acknowledged within 6 minutes.</span>
+            <span><span class="badge bm">Page sent</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:28</span>
+            <span class="clog-from">R. Pillay (SAP Basis)</span>
+            <span>Joined bridge. SAP SM50 and SM66 diagnostics running. Azure I/O wait times visible in OS layer. Batch job RMMMPLA (overnight inventory reconciliation) identified as primary I/O driver. Recommending batch suspension.</span>
+            <span><span class="badge bp">Bridge</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:30</span>
+            <span class="clog-from">S. van der Merwe (VP Infra)</span>
+            <span>Joined bridge. Confirmed Azure portal showing disk I/O queue depth at 94%. Authorised Azure TAM escalation. Authorised batch job suspension (RMMMPLA) to reduce I/O load.</span>
+            <span><span class="badge bp">Bridge</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:35</span>
+            <span class="clog-from">R. Pillay (SAP Basis)</span>
+            <span>Batch job RMMMPLA suspended. SAP response times dropping from 22s to 16s. I/O queue depth reducing. Manual dispensing SOP recommended for affected stores as interim measure.</span>
+            <span><span class="badge bp">Bridge</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:45</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>Executive notification sent. CIO (A. Naidoo), CFO (P. Jacobs), CEO (M. Hendricks) notified via Teams and SMS. Message: P1 active, SAP degraded, 23 stores on manual dispensing, ETA under investigation.</span>
+            <span><span class="badge bm">Exec notif</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:47</span>
+            <span class="clog-from">A. Naidoo (CIO)</span>
+            <span>Acknowledged. Monitoring. Requested 30-minute update cadence. Confirmed patient safety priority. Authorised any additional Azure resource cost required to restore service.</span>
+            <span><span class="badge bp">Exec ack</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:52</span>
+            <span class="clog-from">N. Khumalo (Pharmacy Ops)</span>
+            <span>Joined bridge. Manual paper dispensing SOP activated at all 23 impacted stores. Store managers confirmed via WhatsApp group. Patient safety protocols in place. Controlled substance (Sch 6) manual log process confirmed active.</span>
+            <span><span class="badge bm">Workaround</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">05:02</span>
+            <span class="clog-from">Azure TAM (Microsoft)</span>
+            <span>Joined bridge. Confirmed Azure SA North disk I/O saturation event. Initiating storage performance scaling. Estimated 60&ndash;90 minutes to full normalisation. Root cause: premium SSD burst credit exhaustion under sustained overnight batch load.</span>
+            <span><span class="badge bc">Vendor</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">05:30</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>30-minute update to CIO and exec: SAP response times at 12s and reducing. Azure scaling in progress. 23 stores on manual dispensing &mdash; no patient safety events reported. Next update 06:00.</span>
+            <span><span class="badge bm">Exec update</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">05:44</span>
+            <span class="clog-from">Azure TAM (Microsoft)</span>
+            <span>Storage scaling complete. I/O queue depth at 18%. SAP response times entering normal range (sub-5s on batch instances). R. Pillay commencing batch job rescheduling for non-peak window.</span>
+            <span><span class="badge bg">Progress</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">06:00</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>30-minute update to exec: SAP stabilising, response times 4&ndash;6s. Stores to begin orderly return to electronic dispensing from 07:00. Manual records to be reconciled same-day. ETA for full resolution and bridge closure: 07:30 SAST.</span>
+            <span><span class="badge bm">Exec update</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">06:45</span>
+            <span class="clog-from">R. Pillay (SAP Basis)</span>
+            <span>SAP fully normalised. All instances responding sub-3s. Manual dispensing store rollback commencing 07:00. Paper records scanned and queued for back-entry. Batch rescheduled to 23:00 SAST non-peak window.</span>
+            <span><span class="badge bg">Near restore</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cb">
+        <div class="st">INC-0440 &mdash; Vodacom WAN communications log</div>
+        <div class="clog">
+          <div class="clog-row clog-hdr">
+            <span>Time (SAST)</span><span>From</span><span>Communication</span><span>Channel</span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">02:41</span>
+            <span class="clog-from">Darktrace NDR</span>
+            <span>Network anomaly alert: 23 MPLS circuits showing packet loss 18&ndash;34%. Circuits mapped to Vodacom MPLS estate. Alert routed to NOCC dashboard.</span>
+            <span><span class="badge bp">Auto-alert</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">02:44</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>P1 declared. INC-0440 raised. K. Mokoena (Network) paged. SD-WAN failover status check initiated. Vodacom NOC contact initiated.</span>
+            <span><span class="badge bc">P1 declared</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">02:50</span>
+            <span class="clog-from">Vodacom NOC</span>
+            <span>Incident acknowledged. Investigating. Initial assessment: possible fibre infrastructure event in Limpopo / Gauteng North corridor. No ETA at this time.</span>
+            <span><span class="badge bc">Vendor</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">03:02</span>
+            <span class="clog-from">K. Mokoena (Network)</span>
+            <span>SD-WAN LTE failover successfully activated on 19 of 23 stores. 4 rural Limpopo stores (#047, #052, #061, #078) have no LTE coverage &mdash; isolated. Cached POS mode active. B. Sithole (Regional Ops, Limpopo) notified.</span>
+            <span><span class="badge bm">Workaround</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">03:14</span>
+            <span class="clog-from">B. Sithole (Ops, Limpopo)</span>
+            <span>4 isolated stores confirmed operating on cached POS mode. Manual loyalty recording activated. All pharmacists on duty. No patient safety risk. Store managers have emergency contact numbers.</span>
+            <span><span class="badge bm">Workaround</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">03:44</span>
+            <span class="clog-from">Vodacom NOC</span>
+            <span>Root cause confirmed: physical fibre cut on Polokwane&ndash;Mokopane N1 duct (third-party civil works). Repair crew dispatched. ETA on-site 09:00 SAST. Restoration ETA: 11:00&ndash;13:00 SAST (conditional on repair complexity).</span>
+            <span><span class="badge bc">Vendor</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:00</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>Formal SLA breach notification lodged with Vodacom account manager. INC-0440 duration exceeds 2h P1 SLA. Credit claim initiated. Reference: MGSA-SLA-2025-0440.</span>
+            <span><span class="badge bp">SLA breach</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">04:45</span>
+            <span class="clog-from">T. Dlamini (NOCC)</span>
+            <span>Included INC-0440 in executive notification alongside INC-0441. Advised CIO that 4 rural stores remain isolated and Vodacom ETA is 09:00 SAST for crew arrival.</span>
+            <span><span class="badge bm">Exec notif</span></span>
+          </div>
+          <div class="clog-row">
+            <span class="clog-time">05:15</span>
+            <span class="clog-from">K. Mokoena (Network)</span>
+            <span>Monitoring stable. 19 LTE-failover stores all trading normally. 4 isolated stores confirmed operating &mdash; no patient incidents. Next bridge check-in 07:00 SAST or on Vodacom crew ETA update.</span>
+            <span><span class="badge bp">Bridge</span></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="cb0">
+        <div class="st">Stakeholder notification matrix &mdash; current incidents</div>
+        <div class="tw" style="margin-bottom:0">
+          <table class="dt">
+            <thead><tr><th>Stakeholder</th><th style="width:70px">Role</th><th style="width:70px">INC-0441</th><th style="width:70px">INC-0440</th><th style="width:80px">Method</th><th style="width:70px">Time</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:700">A. Naidoo</td><td>CIO</td><td><span class="badge bg">Notified</span></td><td><span class="badge bg">Notified</span></td><td>Teams + SMS</td><td>04:45</td></tr>
+              <tr><td style="font-weight:700">P. Jacobs</td><td>CFO</td><td><span class="badge bg">Notified</span></td><td><span class="badge bg">Notified</span></td><td>Teams + SMS</td><td>04:45</td></tr>
+              <tr><td style="font-weight:700">M. Hendricks</td><td>CEO</td><td><span class="badge bg">Notified</span></td><td><span class="badge bg">Notified</span></td><td>SMS only</td><td>04:45</td></tr>
+              <tr><td style="font-weight:700">N. Khumalo</td><td>Head Pharmacy Ops</td><td><span class="badge bg">Bridged</span></td><td><span class="badge bm">Email</span></td><td>Teams bridge</td><td>04:45</td></tr>
+              <tr><td style="font-weight:700">B. Sithole</td><td>Regional Ops &mdash; Limpopo</td><td><span class="badge bm">Email</span></td><td><span class="badge bg">Bridged</span></td><td>Call + Teams</td><td>03:10</td></tr>
+              <tr><td style="font-weight:700">Pharmacy Director</td><td>Regulatory</td><td><span class="badge bm">Email</span></td><td><span class="badge bp">Monitoring</span></td><td>Email</td><td>05:00</td></tr>
+              <tr><td style="font-weight:700">CISO</td><td>Security</td><td><span class="badge bg">Notified</span></td><td><span class="badge bm">Aware</span></td><td>Teams</td><td>04:30</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ TAB 4 — IMPACT & BUSINESS EFFECT -->
+<div class="panel" id="p4">
+
+  <p class="intro">Business impact assessment is completed within 30 minutes of P1 declaration and updated every hour. Impact spans operational, financial, patient safety, regulatory, and reputational dimensions. Patient safety is the primary impact triage criterion for MGSA given the pharmacy and clinical operating environment. All regulatory implications (SAHPRA, POPIA) are assessed at declaration.</p>
+
+  <!-- INC-0441 Impact -->
+  <div class="cb">
+    <div class="st">INC-0441 &mdash; Business impact assessment &mdash; SAP ERP degradation</div>
+    <div class="imp-grid" style="margin-bottom:14px">
+      <div class="imp-cell">
+        <div class="imp-lbl">Stores impacted</div>
+        <div class="imp-val" style="color:var(--rt)">23</div>
+        <div class="imp-sub">Of 650 &mdash; 3.5% of estate</div>
+      </div>
+      <div class="imp-cell">
+        <div class="imp-lbl">Estimated revenue at risk</div>
+        <div class="imp-val" style="color:var(--at)">R187K/h</div>
+        <div class="imp-sub">23 stores avg Rx + OTC revenue</div>
+      </div>
+      <div class="imp-cell">
+        <div class="imp-lbl">Prescriptions delayed</div>
+        <div class="imp-val" style="color:var(--at)">~340</div>
+        <div class="imp-sub">Paper-based &mdash; same-day reconcile</div>
+      </div>
+      <div class="imp-cell">
+        <div class="imp-lbl">Schedule 6 dispensing</div>
+        <div class="imp-val" style="color:var(--at)">Manual</div>
+        <div class="imp-sub">Dual-auth paper log active</div>
+      </div>
+    </div>
+
+    <div class="cg3" style="margin-bottom:0">
+      <div>
+        <div class="st">Patient safety impact</div>
+        <div class="notice notice-g" style="margin-bottom:8px">No patient safety events reported. Manual paper-based dispensing SOP provides compliant fallback. All pharmacists on duty confirmed.</div>
+        <div class="stat-row"><span class="stat-label">Patient safety status</span><span class="stat-val badge bg">No incidents</span></div>
+        <div class="stat-row"><span class="stat-label">Controlled substance (Sch 6) process</span><span class="stat-val badge bg">Paper log &mdash; compliant</span></div>
+        <div class="stat-row"><span class="stat-label">Emergency medication access</span><span class="stat-val badge bg">All stores accessible</span></div>
+        <div class="stat-row"><span class="stat-label">24h emergency stores affected</span><span class="stat-val" style="color:var(--at)">4 of 23</span></div>
+        <div class="stat-row"><span class="stat-label">SAHPRA notification required</span><span class="stat-val badge bm">Under assessment</span></div>
+      </div>
+      <div>
+        <div class="st">Financial impact</div>
+        <div class="stat-row"><span class="stat-label">Estimated revenue loss (3h)</span><span class="stat-val" style="color:var(--at)">~R561K</span></div>
+        <div class="stat-row"><span class="stat-label">Manual reconciliation cost</span><span class="stat-val">~R28K (staff time)</span></div>
+        <div class="stat-row"><span class="stat-label">Azure scaling cost (incident)</span><span class="stat-val">~R14K (estimate)</span></div>
+        <div class="stat-row"><span class="stat-label">SLA credit claim (Azure)</span><span class="stat-val badge bp">To be raised</span></div>
+        <div class="stat-row"><span class="stat-label">Total estimated cost</span><span class="stat-val" style="color:var(--at)">~R603K</span></div>
+      </div>
+      <div>
+        <div class="st">Regulatory &amp; compliance impact</div>
+        <div class="stat-row"><span class="stat-label">POPIA breach risk</span><span class="stat-val badge bg">None &mdash; no data loss</span></div>
+        <div class="stat-row"><span class="stat-label">SAHPRA dispensing compliance</span><span class="stat-val badge bm">Manual &mdash; compliant SOP</span></div>
+        <div class="stat-row"><span class="stat-label">Pharmacy Act (Sch 6 records)</span><span class="stat-val badge bg">Manual log in place</span></div>
+        <div class="stat-row"><span class="stat-label">NHA patient record obligation</span><span class="stat-val badge bm">Back-entry required</span></div>
+        <div class="stat-row"><span class="stat-label">Regulator notification required</span><span class="stat-val badge bm">Under review</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- INC-0440 Impact -->
+  <div class="cb0">
+    <div class="st">INC-0440 &mdash; Business impact assessment &mdash; Vodacom WAN outage</div>
+    <div class="imp-grid" style="margin-bottom:14px">
+      <div class="imp-cell">
+        <div class="imp-lbl">Stores impacted</div>
+        <div class="imp-val" style="color:var(--at)">23</div>
+        <div class="imp-sub">19 on LTE &bull; 4 isolated</div>
+      </div>
+      <div class="imp-cell">
+        <div class="imp-lbl">Stores fully isolated</div>
+        <div class="imp-val" style="color:var(--rt)">4</div>
+        <div class="imp-sub">Rural Limpopo &mdash; no LTE backup</div>
+      </div>
+      <div class="imp-cell">
+        <div class="imp-lbl">Loyalty sync gap</div>
+        <div class="imp-val" style="color:var(--at)">Manual</div>
+        <div class="imp-sub">4h+ of transactions to reconcile</div>
+      </div>
+      <div class="imp-cell">
+        <div class="imp-lbl">SLA breach credit</div>
+        <div class="imp-val" style="color:var(--at)">Lodged</div>
+        <div class="imp-sub">MGSA-SLA-2025-0440</div>
+      </div>
+    </div>
+
+    <div class="cg" style="margin-bottom:0">
+      <div>
+        <div class="st">Operational impact &mdash; 4 isolated stores</div>
+        <div class="notice notice-a">Stores #047, #052, #061, #078 are fully isolated &mdash; no WAN and no LTE fallback. These stores are operating on cached POS mode with manual loyalty recording. Card payments using offline terminal authorisation. Pharmacy dispensing functional (MedScript local cache). No patient safety risk confirmed.</div>
+        <div class="stat-row"><span class="stat-label">Card payments (offline auth)</span><span class="stat-val badge bm">Active &mdash; risk of declines</span></div>
+        <div class="stat-row"><span class="stat-label">MedScript (local cache)</span><span class="stat-val badge bg">Operational</span></div>
+        <div class="stat-row"><span class="stat-label">Loyalty points capture</span><span class="stat-val badge bm">Manual &mdash; to reconcile</span></div>
+        <div class="stat-row"><span class="stat-label">SAP stock replenishment orders</span><span class="stat-val badge bc">Blocked until restored</span></div>
+        <div class="stat-row"><span class="stat-label">Controlled substance chain</span><span class="stat-val badge bg">Unaffected</span></div>
+      </div>
+      <div>
+        <div class="st">Financial &amp; SLA impact</div>
+        <div class="stat-row"><span class="stat-label">Revenue risk (4 stores, 4h+)</span><span class="stat-val">~R68K estimated</span></div>
+        <div class="stat-row"><span class="stat-label">Loyalty reconciliation cost</span><span class="stat-val">~R12K (staff time)</span></div>
+        <div class="stat-row"><span class="stat-label">Vodacom SLA credit applicable</span><span class="stat-val badge bg">Yes &mdash; P1 SLA breach</span></div>
+        <div class="stat-row"><span class="stat-label">SD-WAN LTE roaming cost (19 stores)</span><span class="stat-val">~R22K estimated</span></div>
+        <div class="stat-row"><span class="stat-label">Total estimated cost</span><span class="stat-val" style="color:var(--at)">~R102K</span></div>
+        <div class="stat-row"><span class="stat-label">Structural risk: 169 stores no LTE</span><span class="stat-val badge bc">Board-level risk item</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ TAB 5 — POST-INCIDENT REVIEWS -->
+<div class="panel" id="p5">
+
+  <p class="intro">Post-Incident Reviews (PIRs) are mandatory for all P1 incidents and optional but encouraged for P2 incidents where repeat root causes are identified. PIRs must be completed within 5 business days of incident closure. The PIR produces a root cause analysis, contributing factors map, and a time-bound remediation action list. PIR findings feed the Problem Management register in ServiceNow.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">PIRs outstanding</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">1 overdue</div></div>
+    <div class="mc"><div class="ml">PIRs in draft</div><div class="mv" style="color:var(--at)">2</div><div class="ms">Awaiting sign-off</div></div>
+    <div class="mc"><div class="ml">PIRs closed FY2025</div><div class="mv" style="color:var(--gt)">11</div><div class="ms">Actions all tracked</div></div>
+    <div class="mc"><div class="ml">Actions from PIRs</div><div class="mv">34</div><div class="ms">Across all closed PIRs</div></div>
+    <div class="mc"><div class="ml">PIR actions overdue</div><div class="mv" style="color:var(--at)">7</div><div class="ms">Of 34 total</div></div>
+    <div class="mc"><div class="ml">Repeat root causes</div><div class="mv" style="color:var(--rt)">4</div><div class="ms">SAP batch: 4 P1s</div></div>
+  </div>
+
+  <!-- PIR-003 -->
+  <div class="cb">
+    <div class="card-hdr" style="margin-bottom:12px">
+      <div class="card-title" style="font-size:15px">PIR-003 &mdash; SAP batch-window recurring P1 (4 incidents)</div>
+      <span class="badge bc">Overdue</span>
+    </div>
+    <div class="cg">
+      <div>
+        <div class="st">Incident series &mdash; same root cause</div>
+        <div class="tw" style="margin-bottom:12px">
+          <table class="dt">
+            <thead><tr><th>Incident</th><th style="width:90px">Date</th><th style="width:70px">Duration</th><th>Impact</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:700">INC-0401</td><td>1 May 2025</td><td>2h 14m</td><td>18 stores, manual dispensing</td></tr>
+              <tr><td style="font-weight:700">INC-0411</td><td>8 May 2025</td><td>3h 02m</td><td>21 stores, manual dispensing</td></tr>
+              <tr><td style="font-weight:700">INC-0428</td><td>15 May 2025</td><td>2h 51m</td><td>19 stores, manual dispensing</td></tr>
+              <tr><td style="font-weight:700">INC-0441</td><td>20 May 2025</td><td>Active</td><td>23 stores, manual dispensing</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="st">Root cause analysis</div>
+        <div class="notice notice-r" style="margin-bottom:8px"><strong>Root cause:</strong> Azure South Africa North premium SSD burst credit exhaustion during the 03:00&ndash;06:00 SAST SAP batch window. The overnight inventory reconciliation batch (RMMMPLA) and the payroll pre-processing batch (ZPAY_RUN) both peak simultaneously, causing I/O queue depth to exceed 90%, degrading all SAP application server response times.</div>
+        <div class="notice notice-a"><strong>Contributing factors:</strong> (1) No batch job scheduling optimisation since FY2023 migration to Azure. (2) Azure disk tier (Premium SSD P30) undersized for current transaction volume &mdash; 47% growth since sizing. (3) No Azure disk burst monitoring alert configured. (4) No SAP batch window conflict analysis performed at migration. (5) PIR-001 and PIR-002 actions not fully completed &mdash; structural risk identified but not remediated.</div>
+      </div>
+      <div>
+        <div class="st">Remediation actions</div>
+        <div class="card" style="border-left-color:var(--rt)">
+          <div class="card-hdr"><span class="card-title">RA-P3-01 &mdash; Stagger SAP batch jobs (immediate)</span><span class="badge bc">Overdue</span></div>
+          <div class="card-sub">RMMMPLA and ZPAY_RUN rescheduled to non-overlapping windows. RMMMPLA: 23:00&ndash;01:00 SAST. ZPAY_RUN: 01:30&ndash;03:30 SAST. Owner: R. Pillay (SAP Basis). Due: 21 May 2025.</div>
+        </div>
+        <div class="card" style="border-left-color:var(--ot)">
+          <div class="card-hdr"><span class="card-title">RA-P3-02 &mdash; Upgrade Azure disk tier to P50</span><span class="badge bh">High</span></div>
+          <div class="card-sub">Upgrade all SAP application server disks from Premium SSD P30 to P50. Eliminates burst credit dependency. Estimated cost: R38K/month additional Azure spend. Authorisation: VP Infra / CFO. Due: 30 May 2025.</div>
+        </div>
+        <div class="card" style="border-left-color:var(--at)">
+          <div class="card-hdr"><span class="card-title">RA-P3-03 &mdash; Azure disk burst monitoring alert</span><span class="badge bm">Medium</span></div>
+          <div class="card-sub">Configure Azure Monitor alert at 70% disk burst credit threshold (vs current 94% trigger). Alert to page NOCC and SAP Basis 2 hours before saturation risk. Owner: NOCC / Azure team. Due: 31 May 2025.</div>
+        </div>
+        <div class="card" style="border-left-color:var(--at)">
+          <div class="card-hdr"><span class="card-title">RA-P3-04 &mdash; Batch conflict analysis &amp; redesign</span><span class="badge bm">Medium</span></div>
+          <div class="card-sub">Full SAP batch schedule conflict analysis across all job chains. Redesign to eliminate 03:00&ndash;06:00 peak window overlap. Involve SAP Basis and Finance. Owner: R. Pillay. Due: 15 Jun 2025.</div>
+        </div>
+        <div class="card" style="border-left-color:var(--bt)">
+          <div class="card-hdr"><span class="card-title">RA-P3-05 &mdash; AWS secondary cloud DR target</span><span class="badge bp">Structural</span></div>
+          <div class="card-sub">Long-term: AWS secondary region provides DR failover for SAP if Azure SA North has regional event. Addresses single-region dependency. Linked to R12M multi-cloud Board investment (July 2025). Due: Q4 2025.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIR-002 and PIR-001 -->
+  <div class="cg">
+    <div class="cb0">
+      <div class="card-hdr" style="margin-bottom:12px">
+        <div class="card-title" style="font-size:14px">PIR-002 &mdash; December 2024 peak trading outage (8 P1s)</div>
+        <span class="badge bh">In progress</span>
+      </div>
+      <div class="card-sub" style="margin-bottom:12px;font-size:13px">8 P1 incidents during December peak trading. Simultaneous eCommerce and ERP load not capacity-planned. PIR draft circulated. Awaiting VP Infrastructure sign-off.</div>
+      <div class="st">Key findings</div>
+      <div class="stat-row"><span class="stat-label">Root cause</span><span class="stat-val">No peak-season capacity plan</span></div>
+      <div class="stat-row"><span class="stat-label">Azure scaling triggered</span><span class="stat-val">Manual &mdash; not automated</span></div>
+      <div class="stat-row"><span class="stat-label">Load test last run</span><span class="stat-val" style="color:var(--rt)">Never for combined load</span></div>
+      <div class="stat-row"><span class="stat-label">Remediation actions</span><span class="stat-val">6 defined</span></div>
+      <div class="stat-row"><span class="stat-label">Actions completed</span><span class="stat-val" style="color:var(--at)">2 of 6</span></div>
+      <div class="stat-row"><span class="stat-label">PIR sign-off</span><span class="stat-val badge bh">Awaiting VP Infra</span></div>
+      <div class="stat-row"><span class="stat-label">Due date</span><span class="stat-val" style="color:var(--at)">Overdue 5 May 2025</span></div>
+    </div>
+    <div class="cb0">
+      <div class="card-hdr" style="margin-bottom:12px">
+        <div class="card-title" style="font-size:14px">PIR-001 &mdash; Vodacom rural WAN failover failure (February 2025)</div>
+        <span class="badge bm">In review</span>
+      </div>
+      <div class="card-sub" style="margin-bottom:12px;font-size:13px">SD-WAN LTE failover did not trigger automatically on 4 rural stores during Feb WAN outage. Configuration gap in SD-WAN policy. Remediation applied. Pending CISO sign-off for closure.</div>
+      <div class="st">Key findings</div>
+      <div class="stat-row"><span class="stat-label">Root cause</span><span class="stat-val">SD-WAN failover policy misconfiguration</span></div>
+      <div class="stat-row"><span class="stat-label">Stores affected</span><span class="stat-val">4 rural Limpopo stores</span></div>
+      <div class="stat-row"><span class="stat-label">Duration of isolation</span><span class="stat-val">6h 22m</span></div>
+      <div class="stat-row"><span class="stat-label">Policy fix applied</span><span class="stat-val badge bg">Yes &mdash; 6 March 2025</span></div>
+      <div class="stat-row"><span class="stat-label">169 stores still no LTE</span><span class="stat-val badge bc">Structural gap remains</span></div>
+      <div class="stat-row"><span class="stat-label">Remediation actions</span><span class="stat-val">4 defined &mdash; 3 complete</span></div>
+      <div class="stat-row"><span class="stat-label">PIR closure</span><span class="stat-val badge bm">Pending CISO sign-off</span></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ TAB 6 — TREND & ANALYTICS -->
+<div class="panel" id="p6">
+
+  <p class="intro">Trend analysis covers the FY2025 P1 incident portfolio (July 2024 to date). Key patterns: SAP batch-window I/O saturation (4 recurring P1s in May), December 2024 peak trading spike (8 P1s), and Vodacom WAN reliability degradation (3 WAN P1s in Q2). MTTR has been above the 2-hour P1 target for 8 consecutive months. SLA compliance at 78% against a 95% target.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">P1s FY2025 YTD</div><div class="mv" style="color:var(--at)">64</div><div class="ms">Jul 2024&ndash;May 2025</div></div>
+    <div class="mc"><div class="ml">Avg P1s per month</div><div class="mv" style="color:var(--at)">5.8</div><div class="ms">Target: &lt;3</div></div>
+    <div class="mc"><div class="ml">Avg MTTR (P1)</div><div class="mv" style="color:var(--rt)">3h 42m</div><div class="ms">Target: &lt;2h</div></div>
+    <div class="mc"><div class="ml">SLA compliance</div><div class="mv" style="color:var(--at)">78%</div><div class="ms">Target: 95%</div></div>
+    <div class="mc"><div class="ml">Repeat root causes</div><div class="mv" style="color:var(--rt)">4</div><div class="ms">SAP batch pattern</div></div>
+    <div class="mc"><div class="ml">Longest P1 (FY2025)</div><div class="mv" style="color:var(--rt)">7h 14m</div><div class="ms">Dec 2024 peak outage</div></div>
+    <div class="mc"><div class="ml">Vendor-caused P1s</div><div class="mv" style="color:var(--at)">38%</div><div class="ms">Vodacom, Azure, NCR</div></div>
+    <div class="mc"><div class="ml">Problem records open</div><div class="mv" style="color:var(--at)">9</div><div class="ms">Linked to P1 patterns</div></div>
+  </div>
+
+  <div class="cg">
+    <div>
+      <div class="cb">
+        <div class="st">P1 incidents by month &mdash; FY2025</div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Jul 2024</span><span style="font-weight:700;color:var(--gt)">3</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:30%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Aug 2024</span><span style="font-weight:700;color:var(--gt)">4</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:40%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Sep 2024</span><span style="font-weight:700;color:var(--at)">5</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:50%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Oct 2024</span><span style="font-weight:700;color:var(--gt)">4</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:40%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Nov 2024</span><span style="font-weight:700;color:var(--at)">6</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:60%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Dec 2024 &mdash; peak trading spike</span><span style="font-weight:700;color:var(--rt)">8</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:80%;background:#E24B4A"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Jan 2025</span><span style="font-weight:700;color:var(--at)">7</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:70%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Feb 2025</span><span style="font-weight:700;color:var(--at)">6</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:60%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Mar 2025</span><span style="font-weight:700;color:var(--at)">5</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:50%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Apr 2025</span><span style="font-weight:700;color:var(--at)">7</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:70%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>May 2025 MTD &mdash; SAP recurring pattern</span><span style="font-weight:700;color:var(--rt)">9</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:90%;background:#E24B4A"></div></div>
+        </div>
+      </div>
+
+      <div class="cb0">
+        <div class="st">P1 incidents by category &mdash; FY2025 YTD</div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Network / WAN (Vodacom MPLS)</span><span style="font-weight:700">18 (28%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:28%;background:var(--navy)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>SAP ERP / Azure performance</span><span style="font-weight:700">16 (25%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:25%;background:var(--blue)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>POS / dispensing system</span><span style="font-weight:700">11 (17%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:17%;background:var(--teal)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>eCommerce / loyalty</span><span style="font-weight:700">8 (13%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:13%;background:var(--purple)"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>WMS / distribution centre</span><span style="font-weight:700">6 (9%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:9%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Security / endpoint</span><span style="font-weight:700">3 (5%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:5%;background:#E24B4A"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Clinical / MEDITECH</span><span style="font-weight:700">2 (3%)</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:3%;background:#4CAF50"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cb">
+        <div class="st">MTTR trend &mdash; monthly average (hours)</div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Jul 2024</span><span style="font-weight:700;color:var(--gt)">1h 48m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:45%;background:#4CAF50"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Aug 2024</span><span style="font-weight:700;color:var(--at)">2h 04m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:52%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Sep 2024</span><span style="font-weight:700;color:var(--at)">2h 19m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:58%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Oct 2024</span><span style="font-weight:700;color:var(--at)">2h 31m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:63%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Nov 2024</span><span style="font-weight:700;color:var(--at)">2h 47m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:70%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Dec 2024</span><span style="font-weight:700;color:var(--rt)">4h 22m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:100%;background:#E24B4A"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Jan 2025</span><span style="font-weight:700;color:var(--at)">3h 14m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:81%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Feb 2025</span><span style="font-weight:700;color:var(--at)">3h 08m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:78%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Mar 2025</span><span style="font-weight:700;color:var(--at)">3h 21m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:84%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>Apr 2025</span><span style="font-weight:700;color:var(--at)">3h 29m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:87%;background:#EF9F27"></div></div>
+        </div>
+        <div class="cbar-wrap">
+          <div class="cbar-label"><span>May 2025 MTD</span><span style="font-weight:700;color:var(--rt)">3h 42m</span></div>
+          <div class="cbar"><div class="cbar-fill" style="width:93%;background:#E24B4A"></div></div>
+        </div>
+        <div style="font-size:11px;color:var(--text2);margin-top:8px"><span class="rag rag-r"></span>MTTR has exceeded the 2h target for 10 consecutive months. Trend is worsening. SAP recurring batch pattern is primary driver &mdash; each recurrence without structural fix adds to average.</div>
+      </div>
+
+      <div class="cb0">
+        <div class="st">Top 5 problem records &mdash; linked to P1 patterns</div>
+        <div class="tw" style="margin-bottom:0">
+          <table class="dt">
+            <thead><tr><th>Ref</th><th>Problem</th><th style="width:70px">P1s linked</th><th style="width:80px">Status</th></tr></thead>
+            <tbody>
+              <tr><td style="font-weight:700">PRB-0019</td><td>SAP Azure I/O saturation &mdash; batch window overlap</td><td style="text-align:center;color:var(--rt);font-weight:700">4</td><td><span class="badge bc">Open</span></td></tr>
+              <tr><td style="font-weight:700">PRB-0014</td><td>Vodacom MPLS reliability &mdash; rural Limpopo / Mpumalanga</td><td style="text-align:center;color:var(--at);font-weight:700">3</td><td><span class="badge bh">Open</span></td></tr>
+              <tr><td style="font-weight:700">PRB-0011</td><td>EOS POS firmware &mdash; 110 stores unpatched</td><td style="text-align:center;color:var(--at);font-weight:700">2</td><td><span class="badge bh">Open</span></td></tr>
+              <tr><td style="font-weight:700">PRB-0008</td><td>MedScript pre-patch dispensing queue delays</td><td style="text-align:center;color:var(--at);font-weight:700">2</td><td><span class="badge bm">In progress</span></td></tr>
+              <tr><td style="font-weight:700">PRB-0005</td><td>eCommerce peak load &mdash; Salesforce API timeout</td><td style="text-align:center;color:var(--at);font-weight:700">2</td><td><span class="badge bm">In progress</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════ TAB 7 — PROCESS & GOVERNANCE -->
+<div class="panel" id="p7">
+
+  <p class="intro">MGSA Major Incident Governance is defined in the Technology Incident Management Policy (TIMP-2024-003), aligned to ITIL v4 practices. The policy mandates P1 bridge activation within 15 minutes, executive notification within 30 minutes, 30-minute update cadence, PIR within 5 business days of closure, and monthly trend review at the Technology Leadership Committee. Non-compliance with process steps is tracked as a governance deficit.</p>
+
+  <div class="mrow">
+    <div class="mc"><div class="ml">Policy version</div><div class="mv">TIMP-003</div><div class="ms">Issued Jan 2025</div></div>
+    <div class="mc"><div class="ml">Process compliance</div><div class="mv" style="color:var(--at)">82%</div><div class="ms">PIR adherence main gap</div></div>
+    <div class="mc"><div class="ml">Bridge SLA (15 min)</div><div class="mv" style="color:var(--gt)">94%</div><div class="ms">FY2025 YTD</div></div>
+    <div class="mc"><div class="ml">Exec notify SLA (30 min)</div><div class="mv" style="color:var(--at)">81%</div><div class="ms">Target: 100%</div></div>
+    <div class="mc"><div class="ml">PIR on-time rate</div><div class="mv" style="color:var(--rt)">64%</div><div class="ms">Target: 100%</div></div>
+    <div class="mc"><div class="ml">Policy review due</div><div class="mv" style="color:var(--at)">Jan 2026</div><div class="ms">Annual review</div></div>
+  </div>
+
+  <div class="cg">
+    <div>
+      <div class="cb">
+        <div class="st">Major incident priority classification matrix</div>
+        <div class="tw" style="margin-bottom:12px">
+          <table class="dt">
+            <thead><tr><th style="width:40px">P</th><th>Definition</th><th style="width:80px">Bridge</th><th style="width:90px">Exec notify</th><th style="width:70px">MTTR target</th><th style="width:70px">PIR</th></tr></thead>
+            <tbody>
+              <tr>
+                <td><span class="badge bc">P1</span></td>
+                <td>Complete loss of service affecting patient safety, &gt;50 stores, or Tier 1 system unavailable. Revenue loss &gt;R100K/h.</td>
+                <td>Within 15 min</td>
+                <td>Within 30 min (CIO, CFO, CEO)</td>
+                <td style="font-weight:700">&lt;2 hours</td>
+                <td>Mandatory &mdash; 5 days</td>
+              </tr>
+              <tr>
+                <td><span class="badge bh">P2</span></td>
+                <td>Significant degradation affecting 10&ndash;50 stores, Tier 1 system degraded, or single Tier 2 system unavailable.</td>
+                <td>Within 30 min</td>
+                <td>Within 1 hour (CIO)</td>
+                <td style="font-weight:700">&lt;4 hours</td>
+                <td>Recommended</td>
+              </tr>
+              <tr>
+                <td><span class="badge bm">P3</span></td>
+                <td>Service impairment affecting &lt;10 stores or non-critical system. Revenue impact &lt;R10K/h.</td>
+                <td>Not required</td>
+                <td>Not required</td>
+                <td style="font-weight:700">&lt;8 hours</td>
+                <td>Optional</td>
+              </tr>
+              <tr>
+                <td><span class="badge bg">P4</span></td>
+                <td>Minor issue, single user or workstation affected. No revenue impact.</td>
+                <td>Not required</td>
+                <td>Not required</td>
+                <td style="font-weight:700">&lt;24 hours</td>
+                <td>Not required</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="st">P1 governance checklist &mdash; INC-0441 compliance</div>
+        <div class="stat-row"><span class="stat-label">P1 declared within 15 min of detection</span><span><span class="badge bg">Met &mdash; 3 min (04:14&ndash;04:17)</span></span></div>
+        <div class="stat-row"><span class="stat-label">Bridge opened within 15 min of declaration</span><span><span class="badge bg">Met &mdash; 3 min (04:17&ndash;04:20)</span></span></div>
+        <div class="stat-row"><span class="stat-label">Incident Manager assigned at declaration</span><span><span class="badge bg">Met &mdash; T. Dlamini</span></span></div>
+        <div class="stat-row"><span class="stat-label">Technical lead paged within 10 min</span><span><span class="badge bg">Met &mdash; 04:20 SAST</span></span></div>
+        <div class="stat-row"><span class="stat-label">Executive notification within 30 min</span><span><span class="badge bm">28 min &mdash; met</span></span></div>
+        <div class="stat-row"><span class="stat-label">Business liaison on bridge within 30 min</span><span><span class="badge bg">Met &mdash; 04:45 SAST</span></span></div>
+        <div class="stat-row"><span class="stat-label">Workaround identified and communicated</span><span><span class="badge bg">Met &mdash; 04:52 SAST</span></span></div>
+        <div class="stat-row"><span class="stat-label">30-min update cadence maintained</span><span><span class="badge bg">Met &mdash; 05:30, 06:00</span></span></div>
+        <div class="stat-row"><span class="stat-label">ServiceNow INC record updated in real time</span><span><span class="badge bg">Met</span></span></div>
+        <div class="stat-row"><span class="stat-label">PIR scheduled at bridge closure</span><span><span class="badge bp">Pending closure</span></span></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="cb">
+        <div class="st">Incident command RACI</div>
+        <div class="tw" style="margin-bottom:12px">
+          <table class="dt">
+            <thead><tr><th>Activity</th><th style="width:70px">NOCC IM</th><th style="width:70px">VP Infra</th><th style="width:70px">Tech Lead</th><th style="width:70px">CIO</th><th style="width:70px">Business</th></tr></thead>
+            <tbody>
+              <tr><td>P1 declaration</td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td></tr>
+              <tr><td>Bridge chair</td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td></tr>
+              <tr><td>Technical diagnosis</td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td></tr>
+              <tr><td>Vendor escalation</td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center">&mdash;</td></tr>
+              <tr><td>Executive notification</td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center">&mdash;</td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bm">I</span></td></tr>
+              <tr><td>Workaround decision</td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bp">C</span></td></tr>
+              <tr><td>Business comms</td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center">&mdash;</td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bp">C</span></td></tr>
+              <tr><td>Resolution sign-off</td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bp">C</span></td></tr>
+              <tr><td>Bridge closure</td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td></tr>
+              <tr><td>PIR scheduling</td><td style="text-align:center"><span class="badge bc">R</span></td><td style="text-align:center"><span class="badge bg">A</span></td><td style="text-align:center"><span class="badge bp">C</span></td><td style="text-align:center"><span class="badge bm">I</span></td><td style="text-align:center"><span class="badge bm">I</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="font-size:11px;color:var(--text2)"><span style="font-weight:700">R</span> = Responsible &nbsp;&bull;&nbsp; <span style="font-weight:700">A</span> = Accountable &nbsp;&bull;&nbsp; <span style="font-weight:700">C</span> = Consulted &nbsp;&bull;&nbsp; <span style="font-weight:700">I</span> = Informed</div>
+      </div>
+
+      <div class="cb">
+        <div class="st">Governance improvement actions &mdash; Q2 FY2025</div>
+        <div class="card" style="border-left-color:var(--rt)">
+          <div class="card-hdr"><span class="card-title">GA-01 &mdash; PIR completion rate improvement</span><span class="badge bc">Critical</span></div>
+          <div class="card-sub">PIR completion rate at 64% vs 100% target. 3 PIRs outstanding including 1 overdue. NOCC Manager to enforce 5-day closure window. VP sign-off SLA to be added to TIMP policy revision. Owner: NOCC Manager. Due: 31 May 2025.</div>
+        </div>
+        <div class="card" style="border-left-color:var(--ot)">
+          <div class="card-hdr"><span class="card-title">GA-02 &mdash; Problem management linkage</span><span class="badge bh">High</span></div>
+          <div class="card-sub">PIR actions are not consistently linked to Problem records in ServiceNow. SAP batch pattern (4 P1s) has no open Problem record with owner. ServiceNow workflow to auto-create Problem from PIR finding. Owner: ITSM admin. Due: 15 Jun 2025.</div>
+        </div>
+        <div class="card" style="border-left-color:var(--at)">
+          <div class="card-hdr"><span class="card-title">GA-03 &mdash; Monthly trend review at TLC</span><span class="badge bm">Medium</span></div>
+          <div class="card-sub">Major Incident trend report to be presented monthly at Technology Leadership Committee from June 2025. Template to include MTTR trend, repeat root causes, open PIRs, and SLA compliance. Owner: NOCC Manager / CIO. Due: Jun 2025.</div>
+        </div>
+        <div class="card" style="border-left-color:var(--bt)">
+          <div class="card-hdr"><span class="card-title">GA-04 &mdash; Exec notification SLA (81% vs 100%)</span><span class="badge bp">Process</span></div>
+          <div class="card-sub">19% of P1s in FY2025 had exec notification beyond the 30-minute SLA. Root cause: dual P1 management (NOCC handling two concurrent P1s). Policy to mandate a second Incident Manager when two simultaneous P1s are active. Owner: NOCC Manager. Due: 1 Jul 2025.</div>
+        </div>
+      </div>
+
+      <div class="cb0">
+        <div class="st">Escalation thresholds &mdash; automatic triggers</div>
+        <div class="stat-row"><span class="stat-label">P1 bridge not opened within 15 min</span><span class="stat-val">Auto-page: VP Infra</span></div>
+        <div class="stat-row"><span class="stat-label">P1 active beyond 1 hour</span><span class="stat-val">Auto-notify: CIO</span></div>
+        <div class="stat-row"><span class="stat-label">P1 active beyond 2 hours (MTTR breach)</span><span class="stat-val">Auto-notify: CEO</span></div>
+        <div class="stat-row"><span class="stat-label">P1 with patient safety risk declared</span><span class="stat-val">Auto-notify: CIO, CMO, Pharmacy Dir.</span></div>
+        <div class="stat-row"><span class="stat-label">P1 with POPIA data exposure suspected</span><span class="stat-val">Auto-notify: CDO, CISO, Legal</span></div>
+        <div class="stat-row"><span class="stat-label">2 concurrent P1s active</span><span class="stat-val">Second IM auto-assigned</span></div>
+        <div class="stat-row"><span class="stat-label">P1 with financial impact &gt;R500K</span><span class="stat-val">Auto-notify: CFO</span></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>
